@@ -7,6 +7,7 @@
 #include <strings.h>
 #include <sys/socket.h>
 #include <sys/time.h>
+#include <time.h>
 #include <unistd.h>
 typedef int SOCKET;
 #define INVALID_SOCKET (-1)
@@ -20,6 +21,7 @@ typedef int SOCKET;
 #include "data.h"
 #include <ctype.h>
 #include <signal.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,8 +29,34 @@ typedef int SOCKET;
 enum { HEADER_LIMIT = 16384, BODY_LIMIT = 65536, FILE_LIMIT = 8 * 1024 * 1024 };
 static SOCKET listener = INVALID_SOCKET;
 
-static int send_all(SOCKET client, const char *data, size_t size) {
+static volatile sig_atomic_t stopping;
+
+static uint32_t monotonic_ms(void) {
+#ifdef _WIN32
+    return GetTickCount();
+#else
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (uint32_t)now.tv_sec * 1000u + (uint32_t)(now.tv_nsec / 1000000);
+#endif
+}
+
+/* Unsigned elapsed time also works across a GetTickCount rollover. */
+static int set_remaining_timeout(SOCKET fd, int option, uint32_t start) {
+    uint32_t elapsed = monotonic_ms() - start;
+    if (elapsed >= 5000) return 0;
+    uint32_t remaining = 5000 - elapsed;
+#ifdef _WIN32
+    DWORD timeout = remaining;
+#else
+    struct timeval timeout = {remaining / 1000, (remaining % 1000) * 1000};
+#endif
+    return setsockopt(fd, SOL_SOCKET, option, (const char *)&timeout, sizeof timeout) == 0;
+}
+
+static int send_all(SOCKET client, const char *data, size_t size, uint32_t start) {
     while (size) {
+        if (!set_remaining_timeout(client, SO_SNDTIMEO, start)) return 0;
         int bytes = send(client, data, (int)size, 0);
         if (bytes <= 0) return 0;
         data += bytes;
@@ -40,14 +68,15 @@ static int send_all(SOCKET client, const char *data, size_t size) {
 static void response(SOCKET client, int code, const char *type, const char *body, size_t size) {
     const char *message = code == 200 ? "OK" : code == 400 ? "Bad Request" :
                           code == 404 ? "Not Found" : code == 405 ? "Method Not Allowed" :
-                          code == 413 ? "Content Too Large" : code == 422 ? "Unprocessable Content" :
+                          code == 413 ? "Content Too Large" : code == 415 ? "Unsupported Media Type" : code == 422 ? "Unprocessable Content" :
                           "Internal Server Error";
     char header[256];
     int length = snprintf(header, sizeof header,
         "HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %lu\r\nConnection: close\r\n"
         "X-Content-Type-Options: nosniff\r\n\r\n", code, message, type, (unsigned long)size);
-    if (length > 0 && (size_t)length < sizeof header && send_all(client, header, (size_t)length))
-        send_all(client, body, size);
+    uint32_t start = monotonic_ms();
+    if (length > 0 && (size_t)length < sizeof header && send_all(client, header, (size_t)length, start))
+        send_all(client, body, size, start);
 }
 
 static void json_response(SOCKET client, int code, Json *obj) {
@@ -195,38 +224,69 @@ static void dispatch(SOCKET client, const Network *net, char *method, char *path
     if (!static_asset(client, path)) problem(client, 404, "Not Found");
 }
 
-static int parse_size(char *headers, size_t *size) {
-    int seen = 0;
-    char *line = headers;
+static int same_name(const char *value, const char *name) {
+    return name && *name && strlen(value) == strlen(name) && !strnicmp(value, name, strlen(name));
+}
+
+static int allowed_host(char *value) {
+    char *port = strchr(value, ':');
+    if (port) {
+        *port++ = 0;
+        if (!*port || strspn(port, "0123456789") != strlen(port)) return 0;
+        unsigned long number = strtoul(port, NULL, 10);
+        if (!number || number > 65535) return 0;
+    }
+    return same_name(value, "localhost") || same_name(value, "127.0.0.1") ||
+           same_name(value, getenv("HARBORSHIFT_HOST")) || same_name(value, getenv("RENDER_EXTERNAL_HOSTNAME"));
+}
+
+static int parse_headers(char *line, int post, size_t *size) {
+    int host = 0, type = 0, length = 0;
     while (line && *line) {
         char *end = strstr(line, "\r\n");
         if (end) *end = 0;
-        if (!strnicmp(line, "Transfer-Encoding:", 18)) return 400;
-        if (!strnicmp(line, "Content-Length:", 15)) {
-            if (seen++) return 400;
-            char *value = line + 15;
-            while (*value == ' ' || *value == '\t') ++value;
-            if (!isdigit((unsigned char)*value)) return 400;
-            size_t total = 0;
-            while (isdigit((unsigned char)*value)) {
-                total = 10 * total + (unsigned)(*value++ - '0');
-                if (total > BODY_LIMIT) return 413;
+        char *value = strchr(line, ':');
+        if (!value || value == line || strpbrk(line, "\r\n")) return 400;
+        *value++ = 0;
+        if (strpbrk(line, " \t")) return 400;
+        value += strspn(value, " \t");
+        char *tail = value + strlen(value);
+        while (tail > value && (tail[-1] == ' ' || tail[-1] == '\t')) *--tail = 0;
+
+        if (same_name(line, "Host")) {
+            if (host++ || !allowed_host(value)) return 400;
+        } else if (same_name(line, "Content-Type") && post) {
+            if (type++) return 400;
+            char *params = strchr(value, ';');
+            if (params) {
+                while (params > value && (params[-1] == ' ' || params[-1] == '\t')) --params;
+                *params = 0;
             }
-            while (*value == ' ' || *value == '\t') ++value;
-            if (*value) return 400;
-            *size = total;
+            if (!same_name(value, "application/json")) return 415;
+        } else if (same_name(line, "Transfer-Encoding")) {
+            return 400;
+        } else if (same_name(line, "Content-Length")) {
+            if (length++ || !*value) return 400;
+            while (*value) {
+                if (!isdigit((unsigned char)*value)) return 400;
+                *size = 10 * *size + (unsigned)(*value++ - '0');
+                if (*size > BODY_LIMIT) return 413;
+            }
         }
         line = end ? end + 2 : NULL;
     }
-    return 200;
+    if (!host) return 400;
+    return post && !type ? 415 : 200;
 }
 
 static void handle(SOCKET client, const Network *net) {
+    uint32_t start = monotonic_ms();
     char *request = malloc(HEADER_LIMIT + BODY_LIMIT + 1);
     if (!request) { problem(client, 500, "Could not allocate request"); return; }
     size_t used = 0;
     char *header_end = NULL;
     while (used < HEADER_LIMIT) {
+        if (!set_remaining_timeout(client, SO_RCVTIMEO, start)) goto cleanup;
         int count = recv(client, request + used, HEADER_LIMIT - (int)used, 0);
         if (count <= 0) goto cleanup;
         used += (size_t)count;
@@ -247,10 +307,15 @@ static void handle(SOCKET client, const Network *net) {
         goto cleanup;
     }
     size_t length = 0;
-    int code = parse_size(line_end == header_end ? NULL : line_end + 2, &length);
-    if (code != 200) { problem(client, code, "Invalid HTTP message length"); goto cleanup; }
+    int code = parse_headers(line_end == header_end ? NULL : line_end + 2, eq(method, "POST"), &length);
+    if (code != 200) {
+        problem(client, code, code == 415 ? "POST requires application/json" :
+                code == 413 ? "Request body too large" : "Invalid headers or unrecognized Host");
+        goto cleanup;
+    }
     size_t current = used - (size_t)(body - request);
     while (current < length) {
+        if (!set_remaining_timeout(client, SO_RCVTIMEO, start)) goto cleanup;
         int count = recv(client, body + current, (int)(length - current), 0);
         if (count <= 0) { problem(client, 400, "Incomplete request body"); goto cleanup; }
         current += (size_t)count;
@@ -263,6 +328,7 @@ cleanup:
 
 static void interrupt(int signal_number) {
     (void)signal_number;
+    stopping = 1;
     if (listener != INVALID_SOCKET) {
         closesocket(listener);
         listener = INVALID_SOCKET;
@@ -275,16 +341,6 @@ static void prevent_inherit(SOCKET fd) {
 #else
     fcntl(fd, F_SETFD, FD_CLOEXEC);
 #endif
-}
-
-static void set_socket_timeouts(SOCKET fd) {
-#ifdef _WIN32
-    DWORD timeout = 5000;
-#else
-    struct timeval timeout = {5, 0};
-#endif
-    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, (const char *)&timeout, sizeof timeout);
-    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, (const char *)&timeout, sizeof timeout);
 }
 
 int main(int argc, char **argv) {
@@ -347,6 +403,11 @@ int main(int argc, char **argv) {
 #endif
     listener = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if (listener != INVALID_SOCKET) prevent_inherit(listener);
+#ifndef _WIN32
+    int reuse = 1;
+    if (listener != INVALID_SOCKET && setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof reuse) < 0)
+        perror("SO_REUSEADDR");
+#endif
     struct sockaddr_in addr = {0};
     addr.sin_family = AF_INET;
     addr.sin_port = htons((unsigned short)port);
@@ -369,11 +430,21 @@ int main(int argc, char **argv) {
         signal(SIGTERM, interrupt);
         printf("HarborShift C server ready at http://%s:%d/\n", host, port);
         fflush(stdout);
-        for (;;) {
+        while (!stopping) {
             SOCKET client = accept(listener, NULL, NULL);
-            if (client == INVALID_SOCKET) break;
+            if (client == INVALID_SOCKET) {
+                if (stopping) break;
+#ifdef _WIN32
+                fprintf(stderr, "accept failed (Winsock error %d), retrying\n", WSAGetLastError());
+                Sleep(100);
+#else
+                if (errno == EINTR) continue;
+                perror("accept failed, retrying");
+                usleep(100000);
+#endif
+                continue;
+            }
             prevent_inherit(client);
-            set_socket_timeouts(client);
             handle(client, &net);
             shutdown(client, SD_SEND);
             closesocket(client);

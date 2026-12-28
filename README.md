@@ -32,6 +32,8 @@ The C server starts the predictor in a child process at startup, so imports can 
 
 The Docker image builds the C backend for Linux, serves the bundled dashboard, and includes the Python ML dependencies. The free plan can take about a minute to wake after inactivity.
 
+The server accepts localhost, 127.0.0.1 and Render’s RENDER_EXTERNAL_HOSTNAME. Set HARBORSHIFT_HOST to an additional deployment hostname without a scheme, path or port. POST requests require application/json. Each client has five seconds to send the complete request and a separate five seconds to receive the response.
+
 ## Start a simulation
 
 The welcome screen opens without a route or dashboard. Choose **Start simulation** to open Overview on the planned voyage with no disruption applied. Overview lists the manufacturing milestones and shows revised dates after applying an event. Use **Replay voyage** to replay the route animation. To try the Durban strike, choose **Simulate a disruption**, then **Apply event** with preset E001 selected.
