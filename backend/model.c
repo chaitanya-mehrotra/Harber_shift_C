@@ -21,24 +21,23 @@ void stop_model(void) {
     }
 }
 
-static int start_model(void) {
+int start_model(void) {
     SECURITY_ATTRIBUTES security = {sizeof security, NULL, TRUE};
-    HANDLE child_in = NULL, child_out = NULL, quiet = NULL;
+    HANDLE child_in = NULL, child_out = NULL, child_error = NULL;
     int started = 0;
     if (!CreatePipe(&child_in, &model_in, &security, 0) ||
         !CreatePipe(&model_out, &child_out, &security, 0) ||
         !SetHandleInformation(model_in, HANDLE_FLAG_INHERIT, 0) ||
         !SetHandleInformation(model_out, HANDLE_FLAG_INHERIT, 0)) goto cleanup;
-    quiet = CreateFileA("NUL", GENERIC_WRITE, FILE_SHARE_WRITE | FILE_SHARE_READ, &security,
-                        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (quiet == INVALID_HANDLE_VALUE) goto cleanup;
+    if (!DuplicateHandle(GetCurrentProcess(), GetStdHandle(STD_ERROR_HANDLE),
+                         GetCurrentProcess(), &child_error, 0, TRUE, DUPLICATE_SAME_ACCESS)) goto cleanup;
     STARTUPINFOA startup = {0};
     PROCESS_INFORMATION process;
     startup.cb = sizeof startup;
     startup.dwFlags = STARTF_USESTDHANDLES;
     startup.hStdInput = child_in;
     startup.hStdOutput = child_out;
-    startup.hStdError = quiet;
+    startup.hStdError = child_error;
     char executable[4096], command[4160];
     DWORD length = GetEnvironmentVariableA("HARBORSHIFT_PYTHON", executable, sizeof executable);
     if (!length) {
@@ -57,8 +56,11 @@ static int start_model(void) {
 cleanup:
     close_handle(&child_in);
     close_handle(&child_out);
-    close_handle(&quiet);
-    if (!started) stop_model();
+    close_handle(&child_error);
+    if (!started) {
+        fprintf(stderr, "ML unavailable: worker startup failed (Windows error %lu)\n", GetLastError());
+        stop_model();
+    }
     return started;
 }
 
@@ -84,6 +86,7 @@ Json *predict(Json *features) {
             return cJSON_ParseWithOpts(response, NULL, 1);
         }
     }
+    fprintf(stderr, "ML unavailable: worker timed out or closed its pipe\n");
     stop_model();
     return NULL;
 }
@@ -117,7 +120,7 @@ void stop_model(void) {
     }
 }
 
-static int start_model(void) {
+int start_model(void) {
     const char *python = getenv("HARBORSHIFT_PYTHON");
     if (!python || !*python) python = access(".venv/bin/python", X_OK) == 0 ? ".venv/bin/python" : "python3";
     int input[2] = {-1, -1}, output[2] = {-1, -1};
@@ -130,6 +133,7 @@ static int start_model(void) {
             if (input[0] != STDIN_FILENO) close(input[0]);
             if (output[1] != STDOUT_FILENO) close(output[1]);
             execlp(python, python, "-B", "-u", "-m", "harborshift.ml.worker", (char *)NULL);
+            perror("ML unavailable: worker startup failed");
             _exit(127);
         }
     }
@@ -188,6 +192,7 @@ Json *predict(Json *features) {
             return cJSON_ParseWithOpts(response, NULL, 1);
         }
     }
+    fprintf(stderr, "ML unavailable: worker timed out or closed its pipe\n");
     stop_model();
     return NULL;
 }

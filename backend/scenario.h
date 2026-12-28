@@ -14,6 +14,7 @@ typedef struct {
     Error *error;
     Event events[MAX_EVENTS];
     int event_count, use_ml, congestion, buffer, packing;
+    int *ml_unavailable;
     Day as_of;
 } Scenario;
 

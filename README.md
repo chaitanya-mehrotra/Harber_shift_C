@@ -21,7 +21,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-model.txt
 ```
 
-The C server starts the predictor on the first ML request. It uses the project's `.venv` when present and otherwise looks for `python` on PATH. Set `HARBORSHIFT_PYTHON` to select a different executable. The simulator uses C rules for closures and when ML is unavailable. To retrain the original model, run `.\.venv\Scripts\python.exe -m harborshift.ml.train`.
+The C server starts the predictor in a child process at startup, so imports can run while the dashboard loads. It verifies the saved model against the SHA-256 in `artifacts/delay_evaluation.json` before loading it. If a forecast fails, the server logs the error and the dashboard displays **ML unavailable**. It uses the project's `.venv` when present and otherwise looks for `python` on PATH. Set `HARBORSHIFT_PYTHON` to select a different executable. The simulator uses C rules for closures and when ML is unavailable. To retrain the original model, run `.\.venv\Scripts\python.exe -m harborshift.ml.train`.
 
 ## Deploy on Render
 

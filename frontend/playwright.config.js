@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
@@ -10,8 +11,10 @@ export default defineConfig({
     { name: 'desktop', use: { viewport: { width: 1440, height: 1000 } } },
     { name: 'mobile', use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
   ],
-  webServer: [
-    { command: 'python -m uvicorn api.main:app --host 127.0.0.1 --port 8000', cwd: '..', url: 'http://127.0.0.1:8000/health', reuseExistingServer: false },
-    { command: 'npm run dev -- --port 5173 --strictPort', url: 'http://127.0.0.1:5173', reuseExistingServer: false },
-  ],
+  webServer: {
+    command: process.platform === 'win32' ? 'build\\harborshift.exe 5173' : './build/harborshift 5173',
+    cwd: fileURLToPath(new URL('../', import.meta.url)),
+    url: 'http://127.0.0.1:5173/health',
+    reuseExistingServer: false,
+  },
 });

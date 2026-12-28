@@ -219,7 +219,7 @@ function App() {
             <span className="switch-track" aria-hidden="true" />
             <span>Synthetic data</span>
           </label>
-          <span className={`model-tag${form.use_ml ? ' ml-active' : ''}`}>{estimateLabel}</span>
+          <span className={`model-tag${form.use_ml ? ' ml-active' : ''}`}>{report?.prediction?.ml_unavailable ? 'ML unavailable' : estimateLabel}</span>
         </div>
       </header>
 

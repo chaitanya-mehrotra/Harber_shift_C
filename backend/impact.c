@@ -42,6 +42,7 @@ static int restriction(const Scenario *scenario, const Event *event, Day on, int
             cJSON_Delete(prediction);
             return rounded;
         }
+        *scenario->ml_unavailable = 1;
         cJSON_Delete(prediction);
         cJSON_Delete(features);
     }

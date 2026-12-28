@@ -225,7 +225,8 @@ static void prediction(Scenario *s, Json *out) {
         }
     }
     for (int i = 0; i < s->event_count; ++i) rule |= eq(s->events[i].status, "closed");
-    if (rule || !version) { push(sources, "rule_fallback"); push(versions, "rule-v1"); }
+    cJSON_AddBoolToObject(record, "ml_unavailable", *s->ml_unavailable);
+    if (rule || !version || *s->ml_unavailable) { push(sources, "rule_fallback"); push(versions, "rule-v1"); }
     if (version) { push(sources, "synthetic_model"); push(versions, version); }
     cJSON_AddStringToObject(record, "requested", s->use_ml ? "synthetic_model" : "rule_fallback");
     cJSON_AddNumberToObject(record, "congestion", s->congestion);
@@ -233,7 +234,8 @@ static void prediction(Scenario *s, Json *out) {
 }
 
 Json *simulate(const Network *net, Json *query, Error *error) {
-    Scenario s = {0};
+    int ml_unavailable = 0;
+    Scenario s = {.ml_unavailable = &ml_unavailable};
     s.net = net;
     s.error = error;
     int chain = read_bool(query, "manufacturing", error);

@@ -364,6 +364,7 @@ int main(int argc, char **argv) {
 #endif
         exit_code = 1;
     } else {
+        start_model();  /* Load Python in the child while the server accepts requests. */
         signal(SIGINT, interrupt);
         signal(SIGTERM, interrupt);
         printf("HarborShift C server ready at http://%s:%d/\n", host, port);

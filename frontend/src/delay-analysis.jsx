@@ -192,8 +192,10 @@ export function DelayAnalysis({
               }`}
             >
               <h3>Synthetic ML</h3>
-              {!mlReport ? (
-                <p className="detail">{currentAlt?.error ? 'ML estimate unavailable.' : 'Comparing ML estimate…'}</p>
+              {mlReport?.prediction?.ml_unavailable ? (
+                <p className="notice" role="alert">ML unavailable. Rule-based waits were used where forecasts failed.</p>
+              ) : !mlReport ? (
+                <p className="detail">{currentAlt?.error ? 'ML unavailable.' : 'Comparing ML estimate…'}</p>
               ) : mlDelivery ? (
                 <>
                   {estimate ? (
