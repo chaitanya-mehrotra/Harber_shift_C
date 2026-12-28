@@ -8,10 +8,11 @@ import { ShipmentsBrowser } from './itinerary.jsx';
 import { OverviewView } from './overview.jsx';
 import { Advisories } from './advisories.jsx';
 import { DelayAnalysis } from './delay-analysis.jsx';
+import { AnalyticsDashboard } from './analytics.jsx';
 import './style.css';
 import './theme.css';
 
-const views = ['Overview', 'Network', 'Shipments', 'Disruptions', 'Recovery'];
+const views = ['Overview', 'Network', 'Shipments', 'Disruptions', 'Recovery', 'Analytics'];
 
 function App() {
   useLayoutEffect(() => {
@@ -365,6 +366,14 @@ function App() {
                 selected={selected}
                 select={setSelected}
                 onGoToDisruptions={() => setView('Disruptions')}
+              />
+            )}
+
+            {view === 'Analytics' && (
+              <AnalyticsDashboard
+                form={form}
+                appliedQuery={appliedQuery}
+                report={report}
               />
             )}
 

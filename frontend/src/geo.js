@@ -5,6 +5,8 @@ export const coordinates = {
   P09: [39.29, -6.83], P10: [0.0, 5.63], P11: [72.84, 18.94], P12: [69.72, 22.74],
   P13: [80.30, 13.09], P14: [76.26, 9.96], P15: [83.29, 17.69], P16: [103.82, 1.27],
   P17: [79.84, 6.95], P18: [55.05, 25.01], P19: [4.10, 51.96], P20: [57.49, -20.15],
+  // Verified geographical coordinates [longitude, latitude] for Karnataka ports
+  P21: [74.81, 12.93], P22: [74.12, 14.81], P23: [74.27, 14.71],
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

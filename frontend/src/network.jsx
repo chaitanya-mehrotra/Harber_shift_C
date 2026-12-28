@@ -190,11 +190,22 @@ export function Network({
           </>
         ) : (
           <>
-            <strong>{port ? `Departures from ${port.port_name}` : 'Select a port'}:</strong>
+            <strong>
+              {port
+                ? `Departures from ${port.port_name}${port.state ? ` (${port.state} · ${port.port_type || 'Port'})` : ''}`
+                : 'Select a port'}
+              :
+            </strong>
+            {port?.latitude != null && port?.longitude != null && (
+              <span className="detail">
+                {port.latitude.toFixed(2)}°N, {port.longitude.toFixed(2)}°E ({port.coordinate_origin === 'verified_geo' ? 'Verified geo' : 'Synthetic'})
+              </span>
+            )}
             {outgoing.length ? (
               outgoing.slice(0, 4).map((route) => (
                 <span key={route.route_id} className="detail">
-                  {route.route_id} → {portName(route.to_port_id)} ({route.transit_days}d · {cost(route.cost_inr_per_container)})
+                  {route.route_id} → {portName(route.to_port_id)} ({route.transit_days}d · {cost(route.cost_inr_per_container)}
+                  {route.data_origin === 'synthetic' ? ' · Synthetic' : ''})
                 </span>
               ))
             ) : (

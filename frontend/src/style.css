@@ -1273,3 +1273,268 @@ input[type="checkbox"] {
 @media (prefers-reduced-motion: reduce) {
   .welcome-water, .welcome-content { animation: none; }
 }
+
+/* --- Analytics Dashboard & Charts --- */
+.analytics-stack {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.analytics-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.analytics-kpis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.kpi-chip {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0.6rem 0.9rem;
+  display: grid;
+  gap: 0.2rem;
+  min-width: 140px;
+}
+
+.kpi-label {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kpi-value {
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 1.25rem;
+}
+
+.analytics-card {
+  display: grid;
+  gap: 0.9rem;
+  align-content: start;
+}
+
+.analytics-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.chart-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.bar-svg {
+  width: 100%;
+  min-width: 420px;
+  height: auto;
+  display: block;
+}
+
+.chart-axis-text {
+  fill: var(--text-muted);
+  font-size: 11px;
+}
+
+.chart-cat-text {
+  fill: var(--text-primary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.chart-value-tip {
+  fill: var(--text-primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.chart-inline-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.inline-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.donut-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.donut-svg-wrap {
+  width: 190px;
+  flex-shrink: 0;
+}
+
+.donut-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.donut-center-num {
+  fill: var(--text-primary);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.donut-center-label {
+  fill: var(--text-muted);
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.chart-legend {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 180px;
+}
+
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  transition: background-color 140ms ease;
+}
+
+.chart-legend li.is-active {
+  background: var(--bg-hover);
+}
+
+.legend-name {
+  text-transform: capitalize;
+  flex: 1;
+}
+
+.legend-val {
+  color: var(--text-muted);
+}
+
+.chart-hover-readout {
+  margin-top: -0.25rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 6px;
+  background: var(--bg-inset);
+}
+
+.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+/* --- Recovery Dropdown & Unavailable Options --- */
+.recovery-selector-panel {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+  border-color: var(--cyan-border);
+}
+
+.recovery-dropdown-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.recovery-dropdown-label {
+  display: grid;
+  gap: 0.35rem;
+  flex: 1;
+  min-width: 240px;
+}
+
+.recovery-dropdown-label span {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.recovery-dropdown-label select {
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 0.55rem 0.75rem;
+}
+
+.recovery-selector-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.recovery-selected-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: var(--bg-inset);
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+}
+
+.summary-metric {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.recovery-reasoning {
+  line-height: 1.45;
+}
+
+.unavailable-options {
+  margin-top: 1rem;
+}
+
+.rejected-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.55rem;
+}

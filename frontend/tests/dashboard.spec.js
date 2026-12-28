@@ -293,3 +293,49 @@ test('welcome page waits for Start before showing the dashboard or loading a rou
   await expect(outcome(page)).toContainText('Arrival: 17 Jan 2027');
   await expect(page.locator('.overview-disruption-card')).toHaveCount(0);
 });
+
+
+test('Karnataka ports are integrated into Network routing and port details', async ({ page }) => {
+  await openDashboard(page);
+  await nav(page, 'Network').click();
+  await page.getByRole('button', { name: 'Show all ports' }).click();
+  await page.getByRole('combobox', { name: /^Origin/ }).selectOption('P11');
+  await page.getByRole('combobox', { name: /^Destination/ }).selectOption('P21');
+  await page.getByRole('button', { name: 'Find route' }).click();
+  await expect(page.getByRole('status')).toContainText('R57 · 3 days');
+
+  const globe = page.getByRole('region', { name: 'Rotatable shipping globe' });
+  await globe.getByRole('button', { name: 'Go to port' }).click();
+  await globe.getByRole('combobox', { name: /^Go to port/ }).selectOption('P21');
+  await expect(page.locator('.globe-bottom-strip')).toContainText('New Mangalore (Karnataka · Major Port)');
+  await expect(page.locator('.globe-bottom-strip')).toContainText('Verified geo');
+  await expect(page.locator('.globe-bottom-strip')).toContainText('Synthetic');
+});
+
+test('Analytics dashboard renders live C backend charts and Karnataka port stats', async ({ page }) => {
+  await openDashboard(page);
+  await nav(page, 'Analytics').click();
+  await expect(page.getByRole('heading', { name: 'Statistics & Analytics' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Port-wise Activity & Disruption Statistics' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Shipment Status Distribution' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Financial Impact & Rerouting Costs' })).toBeVisible();
+  await page.getByRole('button', { name: 'Karnataka Ports (3)' }).click();
+  const rows = page.locator('.analytics-table-panel tbody tr');
+  await expect(rows).toHaveCount(3);
+  await expect(page.locator('.analytics-table-panel')).toContainText('New Mangalore');
+  await expect(page.locator('.analytics-table-panel')).toContainText('Karwar');
+  await expect(page.locator('.analytics-table-panel')).toContainText('Belekeri');
+});
+
+test('Recovery dropdown switches strategies and shows unavailable rejection reasons', async ({ page }) => {
+  await openShipmentStrike(page);
+  await nav(page, 'Recovery').click();
+  const dropdown = page.getByRole('combobox', { name: /Select recovery strategy for SH011/ });
+  await expect(dropdown).toBeVisible();
+  await dropdown.selectOption('wait');
+  await expect(page.locator('.recovery-selected-summary')).toContainText('25 Feb 2027');
+  await expect(page.locator('.recovery-selected-summary')).toContainText('5 days delayed');
+  await dropdown.selectOption('S17');
+  await expect(page.locator('.recovery-selected-summary')).toContainText('31 Jan 2027');
+  await expect(page.locator('.unavailable-options')).toContainText('Unavailable Options & Rejection Reasons');
+});

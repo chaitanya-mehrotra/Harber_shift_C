@@ -38,6 +38,7 @@ Json *shortest(const Network *network, const char *origin, const char *destinati
                int containers, int cheapest, Json *stops, Json *closed_ports, Json *closed_routes, Json *trace, Error *error);
 Json *route_request(const Network *network, Json *query, Error *error);
 Json *simulate(const Network *network, Json *query, Error *error);
+Json *analytics(const Network *network, Json *query, Error *error);
 Json *news(const Network *network);
 void clear_news(void);
 Json *parse_advisory_feed(const Network *network, const char *source, const char *data, size_t size);

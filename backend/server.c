@@ -134,7 +134,7 @@ static void dispatch(SOCKET client, const Network *net, char *method, char *path
     if (query_string) *query_string = 0;
     if (!strncmp(path, "/api/", 5)) path += 4;
     int is_get = eq(method, "GET"), is_post = eq(method, "POST");
-    if (eq(path, "/route") || eq(path, "/simulate")) {
+    if (eq(path, "/route") || eq(path, "/simulate") || (eq(path, "/analytics") && is_post)) {
         if (!is_post) { problem(client, 405, "This endpoint requires POST"); return; }
         Json *query = memchr(body, 0, length) ? NULL : cJSON_ParseWithOpts(body, NULL, 1);
         if (!cJSON_IsObject(query)) {
@@ -143,13 +143,22 @@ static void dispatch(SOCKET client, const Network *net, char *method, char *path
             return;
         }
         Error error = {{0}};
-        Json *result = eq(path, "/route") ? route_request(net, query, &error) : simulate(net, query, &error);
+        Json *result = eq(path, "/route") ? route_request(net, query, &error) :
+                       eq(path, "/simulate") ? simulate(net, query, &error) :
+                       analytics(net, query, &error);
         cJSON_Delete(query);
         if (!result) problem(client, 422, error.message);
         else json_response(client, 200, result);
         return;
     }
     if (!is_get) { problem(client, 405, "This endpoint requires GET"); return; }
+    if (eq(path, "/analytics")) {
+        Error error = {{0}};
+        Json *result = analytics(net, NULL, &error);
+        if (!result) problem(client, 500, error.message);
+        else json_response(client, 200, result);
+        return;
+    }
     if (eq(path, "/health")) {
         Json *status = cJSON_CreateObject();
         cJSON_AddStringToObject(status, "status", "ready");
