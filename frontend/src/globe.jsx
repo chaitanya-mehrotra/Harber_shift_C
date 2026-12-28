@@ -335,6 +335,9 @@ export function ShippingGlobe({
           </div>
           <div className="globe-legend" aria-label="Route legend">
             <span><i className="legend-line available" /> Available</span>
+            {selectedPort && !searchActive && !affectedPorts.includes(portId) && (
+              <span><i className="legend-dot selected" /> Selected</span>
+            )}
             <span><i className="legend-dot disrupted" /> Disrupted</span>
             {routes.some(item => item.kind === 'original') && (
               <span><i className="legend-line original" /> Original route</span>

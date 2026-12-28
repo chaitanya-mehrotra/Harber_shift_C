@@ -30,7 +30,7 @@ The C server starts the predictor in a child process at startup, so imports can 
 3. Choose an instance plan. Under **Advanced**, set **Health Check Path** to `/api/health`.
 4. Click **Deploy Web Service**. Open the service's `onrender.com` address once the service is live.
 
-The Docker image builds the C backend for Linux, serves the bundled dashboard, and includes the Python ML dependencies. The free plan can take about a minute to wake after inactivity.
+The Docker image builds the dashboard with Node and Vite from the lockfile, compiles the C backend for Linux, and includes the Python ML dependencies. The free plan can take about a minute to wake after inactivity.
 
 The server accepts localhost, 127.0.0.1 and Render’s RENDER_EXTERNAL_HOSTNAME. Set HARBORSHIFT_HOST to an additional deployment hostname without a scheme, path or port. POST requests require application/json. Each client has five seconds to send the complete request and a separate five seconds to receive the response.
 

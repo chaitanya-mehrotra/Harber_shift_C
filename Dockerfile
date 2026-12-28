@@ -1,3 +1,11 @@
+FROM node:24-bookworm-slim AS dashboard
+WORKDIR /dashboard
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/index.html frontend/vite.config.js ./
+COPY frontend/src ./src
+RUN npm run build
+
 FROM python:3.12-slim-bookworm AS build
 RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev libcurl4-openssl-dev uuid-dev \
     && rm -rf /var/lib/apt/lists/*
@@ -13,7 +21,7 @@ WORKDIR /app
 COPY requirements-model.txt .
 RUN pip install --no-cache-dir -r requirements-model.txt
 COPY --from=build /build/harborshift ./harborshift-server
-COPY frontend/dist ./frontend/dist
+COPY --from=dashboard /dashboard/dist ./frontend/dist
 COPY data ./data
 COPY artifacts ./artifacts
 COPY harborshift ./harborshift

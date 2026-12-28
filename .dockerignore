@@ -4,3 +4,5 @@ build
 **/__pycache__
 .venv
 **/test-results
+frontend/dist
+**/*.zip

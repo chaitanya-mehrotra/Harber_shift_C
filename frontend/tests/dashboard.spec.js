@@ -399,6 +399,11 @@ test('route details, alternate path, closure pulse and reduced motion', async ({
   const pulse = page.locator('.globe-port.affected .globe-port-ring').first();
   await expect(path).toHaveCSS('animation-name', 'route-flow');
   await expect(pulse).toHaveCSS('animation-name', 'port-pulse');
+  if (process.env.HARBORSHIFT_SCREENSHOTS) {
+    await page.locator('.globe-workspace').evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await page.evaluate(() => window.scrollBy(0, -document.querySelector('.topbar').offsetHeight));
+    await page.screenshot({ path: process.env.HARBORSHIFT_SCREENSHOTS + '/Reroute-' + info.project.use.viewport.width + '.png' });
+  }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(path).toHaveCSS('animation-name', 'none');
   await expect(pulse).toHaveCSS('animation-name', 'none');

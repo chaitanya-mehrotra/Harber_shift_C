@@ -118,8 +118,8 @@
 }
 
 .globe-port-ring {
-  fill: rgba(255, 176, 32, 0.16);
-  stroke: var(--amber);
+  fill: var(--cyan-dim);
+  stroke: var(--accent);
   stroke-width: 2;
 }
 
@@ -215,6 +215,7 @@
 }
 
 .legend-dot.disrupted { background: var(--amber); }
+.legend-dot.selected { background: var(--accent); }
 
 .globe-bottom-strip {
   position: relative;
@@ -316,7 +317,7 @@
 .legend-line { width: 20px; border-top: 2px solid #7992a9; }
 .legend-line.original { border-top: 3px dotted #acb6c6; }
 .legend-line.active { border-top: 3px dashed var(--accent); }
-.globe-port.affected .globe-port-ring { stroke: var(--warning); }
+.globe-port.affected .globe-port-ring { fill: var(--amber-dim); stroke: var(--warning); }
 @keyframes route-flow { to { stroke-dashoffset: -30; } }
 @keyframes port-pulse {
   from { transform: scale(.75); opacity: 1; }
