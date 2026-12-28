@@ -403,3 +403,49 @@ test('route details, alternate path, closure pulse and reduced motion', async ({
   await expect(path).toHaveCSS('animation-name', 'none');
   await expect(pulse).toHaveCSS('animation-name', 'none');
 });
+
+test('breaking point plots all 14 penalties and marks changes in recovery', async ({ page, request }) => {
+  await openDashboard(page);
+  await nav(page, 'Analytics').click();
+  const chart = page.getByRole('article', { name: 'Breaking-point analysis' });
+  await expect(chart).toContainText('Synthetic');
+  const bars = chart.getByRole('button');
+  await expect(bars).toHaveCount(14);
+  let previous;
+  let changes = 0;
+  for (let day = 1; day <= 14; day++) {
+    const response = await request.post('/api/simulate', { data: {
+      as_of: '2027-01-05', manufacturing: true,
+      event: { start: '2027-01-05', port_id: 'P05', port_status: 'closed', event_type: 'strike', severity: 4, duration_days: day },
+    } });
+    expect(response.ok()).toBeTruthy();
+    const result = await response.json();
+    const choice = result.recovery.map(item => item.recommended_id).join(',');
+    const changed = day > 1 && choice !== previous;
+    if (changed) changes++;
+    const bar = bars.nth(day - 1);
+    expect(await bar.evaluate(el => el.classList.contains('strategy-change'))).toBe(changed);
+    await bar.click();
+    await expect(chart.locator('.penalty-readout')).toContainText(
+      'Day ' + day + ' · ₹' + result.estimated_penalties_inr.toLocaleString('en-IN'));
+    previous = choice;
+  }
+  expect(changes).toBeGreaterThan(0);
+  await expect(chart.locator('.strategy-changes li')).toHaveCount(changes);
+});
+
+test('chokepoints rank all ports by the independent closure penalties', async ({ page, request }) => {
+  await openDashboard(page);
+  await nav(page, 'Analytics').click();
+  const panel = page.getByRole('article', { name: 'Chokepoint ranking' });
+  await expect(panel).toContainText('Synthetic');
+  const rows = panel.getByRole('listitem');
+  const ports = await (await request.get('/api/ports')).json();
+  await expect(rows).toHaveCount(ports.length);
+  await expect(rows.first()).toContainText('Durban');
+  await expect(rows.first()).toContainText('₹5,000');
+  const values = (await rows.locator('strong').allTextContents()).map(text => Number(text.replace(/[^0-9]/g, '')));
+  expect(values).toEqual([...values].sort((a, b) => b - a));
+  expect(values.at(-1)).toBe(0);
+  expect((await rows.locator('span').allTextContents()).sort()).toEqual(ports.map(port => port.port_name).sort());
+});

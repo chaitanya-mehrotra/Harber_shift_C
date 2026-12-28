@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Sensitivity } from './sensitivity.jsx';
 import { api, cost, label } from './client.js';
 
 const CHART_COLORS = {
@@ -361,7 +362,7 @@ export function AnalyticsDashboard({ form, appliedQuery, report }) {
     const controller = new AbortController();
     setLoading(true);
     setError('');
-    api('/analytics', queryPayload, controller.signal)
+    api('/analytics', { ...queryPayload, include_sensitivity: true }, controller.signal)
       .then((res) => {
         if (!controller.signal.aborted) setData(res);
       })
@@ -497,6 +498,8 @@ export function AnalyticsDashboard({ form, appliedQuery, report }) {
           </div>
         </div>
       </section>
+
+      {data.sensitivity && <Sensitivity key={report.scenario_id} analysis={data.sensitivity} />}
 
       <div className="analytics-grid">
         <GroupedBarChart

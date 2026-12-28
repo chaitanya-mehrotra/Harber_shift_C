@@ -31,8 +31,77 @@ static void add_event_bucket(Json *arr, const char *type, int count, int days) {
     cJSON_AddItemToArray(arr, obj);
 }
 
+/* Each trial starts from the same query, with exactly one event. */
+static Json *sensitivity(const Network *net, Json *query, Json *sim, Error *error) {
+    Json *trial = clone(query);
+    Json *example = NULL;
+    Json *event = cJSON_GetArrayItem(get(sim, "events"), 0);
+    cJSON_DeleteItemFromObjectCaseSensitive(trial, "sample_ids");
+    cJSON_DeleteItemFromObjectCaseSensitive(trial, "event");
+    if (!event) {
+        push(cJSON_AddArrayToObject(trial, "sample_ids"), "E001");
+        example = simulate(net, trial, error);
+        event = cJSON_GetArrayItem(get(example, "events"), 0);
+        cJSON_DeleteItemFromObjectCaseSensitive(trial, "sample_ids");
+        if (!event) {
+            cJSON_Delete(example);
+            cJSON_Delete(trial);
+            return NULL;
+        }
+    }
+
+    Json *out = cJSON_CreateObject();
+    cJSON_AddStringToObject(out, "data_origin", "synthetic");
+    cJSON_AddBoolToObject(out, "example", example != NULL);
+    put(out, "event", event);
+    Json *durations = cJSON_AddArrayToObject(out, "durations");
+    Json *closures = cJSON_AddArrayToObject(out, "closures");
+    put(trial, "event", event);
+    Json *variant = get(trial, "event");
+    int unavailable = 0;
+    for (int days = 1; days <= 14; ++days) {
+        cJSON_SetNumberValue(get(variant, "duration_days"), days);
+        Json *result = simulate(net, trial, error);
+        if (!result) goto cleanup;
+        Json *row = cJSON_CreateObject();
+        cJSON_AddItemToArray(durations, row);
+        cJSON_AddNumberToObject(row, "days", days);
+        put(row, "penalty_inr", get(result, "estimated_penalties_inr"));
+        Json *choices = cJSON_AddObjectToObject(row, "recommendations");
+        each(recovery, get(result, "recovery"))
+            put(choices, str(recovery, "shipment_id"), get(recovery, "recommended_id"));
+        unavailable |= cJSON_IsTrue(get(get(result, "prediction"), "ml_unavailable"));
+        cJSON_Delete(result);
+    }
+    cJSON_AddBoolToObject(out, "ml_unavailable", unavailable);
+    cJSON_SetNumberValue(get(variant, "duration_days"), num(event, "duration_days"));
+    cJSON_SetValuestring(get(variant, "port_status"), "closed");
+    for (int i = 0; i < net->np; ++i) {
+        Json *port = net->ports[i];
+        cJSON_SetValuestring(get(variant, "port_id"), str(port, "port_id"));
+        Json *result = simulate(net, trial, error);
+        if (!result) goto cleanup;
+        Json *row = cJSON_CreateObject();
+        cJSON_AddItemToArray(closures, row);
+        put(row, "port_id", get(port, "port_id"));
+        put(row, "port_name", get(port, "port_name"));
+        put(row, "penalty_inr", get(result, "estimated_penalties_inr"));
+        cJSON_Delete(result);
+    }
+cleanup:
+    cJSON_Delete(example);
+    cJSON_Delete(trial);
+    if (error->message[0]) {
+        cJSON_Delete(out);
+        return NULL;
+    }
+    return out;
+}
+
 Json *analytics(const Network *net, Json *query, Error *error) {
     Json *sim = NULL;
+    int compare = query && read_bool(query, "include_sensitivity", error);
+    if (error->message[0]) return NULL;
     if (query) {
         sim = simulate(net, query, error);
         if (!sim) return NULL;
@@ -160,6 +229,16 @@ Json *analytics(const Network *net, Json *query, Error *error) {
     cJSON_AddNumberToObject(route_summary, "avg_cost_inr_per_container", net->ne ? cost_sum / net->ne : 0.0);
 
     if (sim) {
+        if (compare) {
+            Json *analysis = sensitivity(net, query, sim, error);
+            if (!analysis) {
+                free(stats);
+                cJSON_Delete(sim);
+                cJSON_Delete(out);
+                return NULL;
+            }
+            cJSON_AddItemToObject(out, "sensitivity", analysis);
+        }
         Json *sim_summary = cJSON_AddObjectToObject(out, "simulation_summary");
         int total_s = (int)num(sim, "total_shipments");
         int affected_s = cJSON_GetArraySize(get(sim, "affected_shipment_ids"));
