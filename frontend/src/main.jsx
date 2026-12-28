@@ -14,6 +14,15 @@ import './theme.css';
 
 const views = ['Overview', 'Network', 'Shipments', 'Disruptions', 'Recovery', 'Analytics'];
 
+const navIcons = {
+  Overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  Network: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M3 12h18 M12 3q-8 9 0 18q8-9 0-18',
+  Shipments: 'M3 9l9-5 9 5v8l-9 5-9-5z M3 9l9 5 9-5 M12 14v8 M7.5 6.5l9 5',
+  Disruptions: 'M12 3L2 21h20z M12 10v4 M12 17v.5',
+  Recovery: 'M4 11a8 8 0 1 1 2 7 M4 4v7h7 M9 13l2 2 5-5',
+  Analytics: 'M3 3v18h18 M8 17v-5 M13 17V5 M18 17V9',
+};
+
 function App() {
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = 'dark';
@@ -35,6 +44,10 @@ function App() {
   const controlsRef = useRef(null);
   const timer = useRef();
   const request = useRef(null);
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view]);
 
   function cancelSimulation() {
     clearTimeout(timer.current);
@@ -204,6 +217,9 @@ function App() {
         <nav aria-label="Main navigation">
           {views.map((mode) => (
             <button key={mode} aria-current={view === mode ? 'page' : undefined} onClick={() => setView(mode)}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="nav-icon">
+                <path d={navIcons[mode]} />
+              </svg>
               {mode}
             </button>
           ))}
@@ -217,13 +233,16 @@ function App() {
               onChange={(e) => toggleModel(e.target.checked)}
             />
             <span className="switch-track" aria-hidden="true" />
-            <span>Synthetic data</span>
+            <span>ML estimate</span>
           </label>
           <span className={`model-tag${form.use_ml ? ' ml-active' : ''}`}>{report?.prediction?.ml_unavailable ? 'ML unavailable' : estimateLabel}</span>
         </div>
       </header>
 
       <main className={isFullBleed ? 'full-bleed' : ''}>
+        {data && error && view !== 'Disruptions' && (
+          <p className="notice" role="alert">Scenario update failed. {error} Showing the last completed result.</p>
+        )}
         {error && !data && (
           <div className="notice" role="alert" style={{ margin: '1.5rem' }}>
             {error}{' '}

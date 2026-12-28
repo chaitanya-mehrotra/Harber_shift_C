@@ -15,9 +15,9 @@
   --globe-coast: #4f7989;
   --globe-ocean-top: #183658;
   --globe-ocean-bottom: #081322;
-  --globe-rim: rgba(97, 219, 196, 0.32);
+  --globe-rim: rgba(53, 224, 194, 0.32);
   --globe-port: #9fc0d4;
-  --globe-port-active: #61DBC4;
+  --globe-port-active: var(--cyan);
   --globe-text: #F4F1E8;
   --globe-label-outline: #091321;
   position: relative;
@@ -79,7 +79,7 @@
 }
 
 .globe-frame .edge.focused {
-  stroke: rgba(97, 219, 196, 0.65);
+  stroke: rgba(53, 224, 194, 0.65);
   stroke-width: 1.9;
 }
 
@@ -118,7 +118,7 @@
 }
 
 .globe-port-ring {
-  fill: rgba(255, 180, 94, 0.16);
+  fill: rgba(255, 176, 32, 0.16);
   stroke: var(--amber);
   stroke-width: 2;
 }

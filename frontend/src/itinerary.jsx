@@ -51,7 +51,7 @@ export function Itinerary({ shipmentId, ports, routes, planEvent }) {
       <summary>Shipment itinerary</summary>
       {open &&
         (!result ? (
-          <p role="status">Loading itinerary…</p>
+          <p className="loading" role="status">Loading itinerary…</p>
         ) : result.error ? (
           <div className="notice" role="alert">
             {result.error}
@@ -236,13 +236,13 @@ export function ShipmentsBrowser({
               </p>
             </div>
 
-            {itinerary.error && (
+            {itinerary.id === activeRecord.shipment.shipment_id && itinerary.error && (
               <div className="notice" role="alert">
                 {itinerary.error}
               </div>
             )}
 
-            {!itinerary.error && itinerary.id !== activeRecord.shipment.shipment_id && (
+            {itinerary.id !== activeRecord.shipment.shipment_id && (
               <p className="loading" role="status">
                 Loading itinerary…
               </p>

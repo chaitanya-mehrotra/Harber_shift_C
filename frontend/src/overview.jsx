@@ -95,7 +95,9 @@ export function OverviewView({
     let alive = true;
     api('/shipments/' + encodeURIComponent(activeShipmentId) + '/itinerary')
       .then((legs) => { if (alive) setItineraryLegs({ shipmentId: activeShipmentId, legs }); })
-      .catch(() => { if (alive) setItineraryLegs(null); });
+      .catch((error) => {
+        if (alive) setItineraryLegs({ shipmentId: activeShipmentId, legs: [], error: error.message });
+      });
     return () => { alive = false; };
   }, [activeShipmentId, report.manufacturing]);
 
@@ -219,6 +221,9 @@ export function OverviewView({
           </ol>
         )}
       </section>
+      {!report.manufacturing && itineraryLegs?.shipmentId === activeShipmentId && itineraryLegs?.error && (
+        <p role="alert" className="notice">Could not load the voyage map. {itineraryLegs.error}</p>
+      )}
       <div className="overview-map-wrap">
         <div className="overview-header-overlay">
           <h2>{report.manufacturing ? 'Voyage map' : titleLabel}</h2>
@@ -232,7 +237,7 @@ export function OverviewView({
               <stop offset="100%" stopColor="#060f1c" />
             </radialGradient>
             <marker id={arrowId} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M0 1L10 5L0 9Z" fill="#61DBC4" />
+              <path d="M0 1L10 5L0 9Z" fill="var(--cyan)" />
             </marker>
           </defs>
 
@@ -265,7 +270,7 @@ export function OverviewView({
                 <path
                   d={d}
                   fill="none"
-                  stroke={isPostDisruption ? '#FFB45E' : '#61DBC4'}
+                  stroke={isPostDisruption ? 'var(--amber)' : 'var(--cyan)'}
                   strokeWidth="2.6"
                   strokeDasharray={isPostDisruption ? '6 5' : undefined}
                   markerEnd={`url(#${arrowId})`}
@@ -294,13 +299,13 @@ export function OverviewView({
               <g key={port.port_id} transform={`translate(${cx}, ${cy})`}>
                 {isDisrupted && (
                   <>
-                    <circle r="18" fill="rgba(255, 180, 94, 0.18)" stroke="#FFB45E" strokeWidth="2" />
-                    <circle r="26" fill="none" stroke="rgba(255, 180, 94, 0.4)" strokeWidth="1.2" />
+                    <circle r="18" fill="rgba(255, 176, 32, 0.18)" stroke="var(--amber)" strokeWidth="2" />
+                    <circle r="26" fill="none" stroke="rgba(255, 176, 32, 0.4)" strokeWidth="1.2" />
                   </>
                 )}
                 <circle
                   r={isDisrupted ? 6.5 : isOnRoute ? 5.5 : 3.5}
-                  fill={isDisrupted ? '#FFB45E' : isOnRoute ? '#61DBC4' : '#7ea2b8'}
+                  fill={isDisrupted ? 'var(--amber)' : isOnRoute ? 'var(--cyan)' : '#7ea2b8'}
                   stroke="#091321"
                   strokeWidth="2"
                 />
@@ -321,7 +326,7 @@ export function OverviewView({
                       <text
                         y="14"
                         textAnchor="middle"
-                        fill={stop.revised_date !== stop.planned_date ? '#FFB45E' : '#9CB0C4'}
+                        fill={stop.revised_date !== stop.planned_date ? 'var(--amber)' : '#9CB0C4'}
                         fontSize="11"
                         fontWeight="600"
                         stroke="#091321"
@@ -461,7 +466,7 @@ export function OverviewView({
                     <span className={`tracker-stop-dot${stop.disrupted ? ' disrupted' : ''}`} />
                     <span
                       className="tracker-stop-date tabular"
-                      style={stop.revised_date !== stop.planned_date ? { color: '#FFB45E' } : undefined}
+                      style={stop.revised_date !== stop.planned_date ? { color: 'var(--amber)' } : undefined}
                     >
                       {formatShortDate(stop.revised_date)}
                     </span>

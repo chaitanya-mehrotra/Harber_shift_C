@@ -2,9 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { api, cost, label } from './client.js';
 
 const CHART_COLORS = {
-  cyan: '#61DBC4',
-  amber: '#FFB45E',
-  red: '#E05A6D',
+  cyan: 'var(--cyan)',
+  amber: 'var(--amber)',
+  red: 'var(--red)',
   blue: '#5FA8FF',
   violet: '#A78BFA',
   muted: '#6E849B',
@@ -22,6 +22,14 @@ function formatCompactInr(value) {
 function DonutChart({ title, subtitle, segments }) {
   const [hovered, setHovered] = useState(null);
   const total = segments.reduce((sum, s) => sum + s.value, 0);
+  if (!total) {
+    return (
+      <article className="panel analytics-card">
+        <h2>{title}</h2>
+        <p className="detail">No shipments to group. Select a dataset with shipments in Shipments.</p>
+      </article>
+    );
+  }
   const size = 190;
   const cx = size / 2;
   const cy = size / 2;
@@ -125,7 +133,7 @@ function GroupedBarChart({ title, subtitle, categories, series, formatValue = (v
             {subtitle && <p className="detail">{subtitle}</p>}
           </div>
         </div>
-        <p className="detail" style={{ padding: '1.5rem 0' }}>{emptyText || 'No data available for current scenario.'}</p>
+        <p className="detail" style={{ padding: '1.5rem 0' }}>{emptyText || 'No activity recorded. Try a different dataset or disruption.'}</p>
       </article>
     );
   }
@@ -242,7 +250,7 @@ function LineChart({ title, subtitle, points, series, formatValue = (v) => Strin
             {subtitle && <p className="detail">{subtitle}</p>}
           </div>
         </div>
-        <p className="detail" style={{ padding: '1.5rem 0' }}>{emptyText || 'No data points available.'}</p>
+        <p className="detail" style={{ padding: '1.5rem 0' }}>{emptyText || 'No connected ports or delayed shipments in this dataset.'}</p>
       </article>
     );
   }
@@ -399,7 +407,7 @@ export function AnalyticsDashboard({ form, appliedQuery, report }) {
     );
   }
 
-  if (error && !data) {
+  if (error) {
     return (
       <section className="panel">
         <p className="notice" role="alert">{error}</p>
@@ -509,7 +517,7 @@ export function AnalyticsDashboard({ form, appliedQuery, report }) {
         />
 
         <LineChart
-          title={delayRows.length ? 'Simulated Shipment Delay &amp; Deadline Impact' : 'Port Connectivity &amp; Disruption Exposure'}
+          title={delayRows.length ? 'Simulated Shipment Delay & Deadline Impact' : 'Port Connectivity & Disruption Exposure'}
           subtitle={
             delayRows.length
               ? 'Total arrival delay vs. days past contract deadline across affected shipments'
@@ -517,7 +525,7 @@ export function AnalyticsDashboard({ form, appliedQuery, report }) {
           }
           points={lineLabels}
           series={lineSeries}
-          formatValue={(v) => `${v}d`}
+          formatValue={(v) => delayRows.length ? `${v}d` : String(v)}
         />
 
         <GroupedBarChart
@@ -532,7 +540,9 @@ export function AnalyticsDashboard({ form, appliedQuery, report }) {
 
         <GroupedBarChart
           title="Financial Impact &amp; Rerouting Costs"
-          subtitle="Penalties, baseline wait freight, rerouting freight, and best recovery total (INR)"
+          subtitle={financialValues.some(Boolean)
+            ? 'Penalties, baseline wait freight, rerouting freight, and best recovery total (INR)'
+            : 'No recovery costs recorded. Apply a disruption that affects a shipment to compare costs.'}
           categories={financialCategories}
           series={[
             { name: 'Amount (INR)', color: CHART_COLORS.cyan, values: financialValues },

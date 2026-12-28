@@ -135,7 +135,7 @@ export function Network({
       </div>
 
       {canFocusDemo && !current && (
-        <div style={{ position: 'absolute', top: '1.25rem', right: 'clamp(1rem, 3vw, 2.2rem)', zIndex: 15 }}>
+        <div className="network-scope">
           <button
             className="compact"
             type="button"
@@ -177,7 +177,7 @@ export function Network({
             {activeImpact.calls.map((call, idx) => (
               <React.Fragment key={`${call.port_id}-${idx}`}>
                 {idx > 0 && <span className="detail">→</span>}
-                <span style={call.wait_days > 0 ? { color: '#FFB45E', fontWeight: 650 } : undefined}>
+                <span style={call.wait_days > 0 ? { color: 'var(--amber)', fontWeight: 650 } : undefined}>
                   {portName(call.port_id)} ({formatShortDate(call.call_date)}
                   {call.wait_days > 0 ? ` / ${formatShortDate(addDays(call.call_date, call.wait_days))}` : ''})
                 </span>
@@ -230,6 +230,7 @@ export function RouteExplorer({ ports, onPath }) {
     closed_ports: [],
     closed_routes: [],
   });
+  const [failure, setFailure] = useState('');
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
   const [hasSearch, setHasSearch] = useState(false);
@@ -254,6 +255,7 @@ export function RouteExplorer({ ports, onPath }) {
           event.preventDefault();
           setPending(true);
           setMessage('');
+          setFailure('');
           setHasSearch(false);
           onPath([]);
           try {
@@ -279,7 +281,7 @@ export function RouteExplorer({ ports, onPath }) {
               freight: result.freight_inr,
             });
           } catch (error) {
-            setMessage(error.message);
+            setFailure(error.message);
           } finally {
             setPending(false);
           }
@@ -331,6 +333,7 @@ export function RouteExplorer({ ports, onPath }) {
           <button className="primary" disabled={pending} type="submit">
             Find route
           </button>
+          {failure && <p role="alert" className="notice">{failure}</p>}
           <p role="status" className="detail tabular">
             {pending ? 'Finding route…' : message}
           </p>

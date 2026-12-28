@@ -1,24 +1,29 @@
 :root {
   color-scheme: dark;
-  --bg-canvas: #091321;
-  --bg-panel: rgba(22, 38, 56, 0.88);
-  --bg-panel-solid: #162638;
+  --background: #060b14;
+  --panel: #0e1726;
+  --accent: #35e0c2;
+  --warning: #ffb020;
+  --danger: #ff5470;
+  --bg-canvas: var(--background);
+  --bg-panel: var(--panel);
+  --bg-panel-solid: var(--panel);
   --bg-inset: rgba(11, 22, 36, 0.78);
   --bg-hover: rgba(33, 56, 82, 0.85);
   --border-subtle: rgba(244, 241, 232, 0.12);
   --border-strong: rgba(244, 241, 232, 0.24);
   --text-primary: #F4F1E8;
   --text-muted: #9CB0C4;
-  --cyan: #61DBC4;
-  --cyan-dim: rgba(97, 219, 196, 0.16);
-  --cyan-border: rgba(97, 219, 196, 0.45);
-  --amber: #FFB45E;
-  --amber-dim: rgba(255, 180, 94, 0.16);
-  --amber-border: rgba(255, 180, 94, 0.48);
-  --red: #E05A6D;
+  --cyan: var(--accent);
+  --cyan-dim: rgba(53, 224, 194, 0.16);
+  --cyan-border: rgba(53, 224, 194, 0.45);
+  --amber: var(--warning);
+  --amber-dim: rgba(255, 176, 32, 0.16);
+  --amber-border: rgba(255, 176, 32, 0.48);
+  --red: var(--danger);
   --red-text: #FF94A3;
-  --red-dim: rgba(224, 90, 109, 0.18);
-  --red-border: rgba(224, 90, 109, 0.48);
+  --red-dim: rgba(255, 84, 112, 0.18);
+  --red-border: rgba(255, 84, 112, 0.48);
   --shadow-panel: 0 18px 42px rgba(3, 9, 18, 0.55);
 
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -34,7 +39,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: radial-gradient(circle at 18% 12%, #10243d 0%, var(--bg-canvas) 62%);
+  background: var(--bg-canvas);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
 }
@@ -117,8 +122,7 @@ p {
   align-items: center;
   gap: 1rem;
   padding: 0.68rem clamp(1rem, 3vw, 2.2rem);
-  background: rgba(9, 19, 33, 0.92);
-  backdrop-filter: blur(12px);
+  background: var(--background);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -135,7 +139,7 @@ p {
   width: 2.1rem;
   height: 2.1rem;
   border-radius: 9px;
-  background: rgba(97, 219, 196, 0.14);
+  background: rgba(53, 224, 194, 0.14);
   border: 1px solid var(--cyan-border);
   color: var(--cyan);
   flex-shrink: 0;
@@ -194,8 +198,8 @@ p {
 
 .topbar nav button[aria-current="page"] {
   color: var(--text-primary);
-  background: rgba(97, 219, 196, 0.1);
-  border-color: rgba(97, 219, 196, 0.25);
+  background: rgba(53, 224, 194, 0.1);
+  border-color: rgba(53, 224, 194, 0.25);
 }
 
 .topbar nav button[aria-current="page"]::after {
@@ -326,7 +330,7 @@ main.full-bleed {
 }
 
 .amber-btn:hover:not(:disabled) {
-  background: rgba(255, 180, 94, 0.25);
+  background: rgba(255, 176, 32, 0.25);
 }
 
 .text-button {
@@ -431,7 +435,7 @@ main.full-bleed {
 
 .field.distinct-start input {
   border-color: var(--amber-border);
-  background: rgba(255, 180, 94, 0.08);
+  background: rgba(255, 176, 32, 0.08);
   color: var(--amber);
 }
 
@@ -446,7 +450,7 @@ input[type="checkbox"] {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: #060e1a;
+  background: var(--background);
   overflow: hidden;
 }
 
@@ -641,7 +645,7 @@ input[type="checkbox"] {
   right: 8px;
   top: 50%;
   height: 2px;
-  background: rgba(97, 219, 196, 0.55);
+  background: rgba(53, 224, 194, 0.55);
   transform: translateY(-50%);
 }
 
@@ -671,12 +675,12 @@ input[type="checkbox"] {
   border-radius: 50%;
   background: var(--cyan);
   border: 2px solid #091321;
-  box-shadow: 0 0 0 2px rgba(97, 219, 196, 0.35);
+  box-shadow: 0 0 0 2px rgba(53, 224, 194, 0.35);
 }
 
 .tracker-stop-dot.disrupted {
   background: var(--amber);
-  box-shadow: 0 0 0 3px rgba(255, 180, 94, 0.4);
+  box-shadow: 0 0 0 3px rgba(255, 176, 32, 0.4);
 }
 
 .tracker-stop-date {
@@ -694,7 +698,7 @@ input[type="checkbox"] {
   padding: 0.18rem 0.7rem;
   border-radius: 6px;
   white-space: nowrap;
-  box-shadow: 0 4px 12px rgba(255, 180, 94, 0.3);
+  box-shadow: 0 4px 12px rgba(255, 176, 32, 0.3);
 }
 
 .tracker-deadline-tag {
@@ -744,7 +748,7 @@ input[type="checkbox"] {
 .shipment-card[aria-pressed="true"] {
   background: rgba(31, 67, 74, 0.55);
   border-color: var(--cyan-border);
-  box-shadow: inset 0 0 0 1px rgba(97, 219, 196, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(53, 224, 194, 0.22);
 }
 
 .shipment-card-id {
@@ -787,7 +791,7 @@ input[type="checkbox"] {
 
 .stop-card.highlighted {
   border-color: var(--cyan-border);
-  box-shadow: 0 0 22px rgba(97, 219, 196, 0.14);
+  box-shadow: 0 0 22px rgba(53, 224, 194, 0.14);
 }
 
 .stop-card-main {
@@ -881,7 +885,7 @@ input[type="checkbox"] {
 }
 
 .calendar-day.closed {
-  background: rgba(255, 180, 94, 0.22);
+  background: rgba(255, 176, 32, 0.22);
   border-color: var(--amber-border);
   color: var(--amber);
 }
@@ -960,12 +964,12 @@ input[type="checkbox"] {
 
 .estimate-col.ml-highlight {
   border-color: var(--red-border);
-  box-shadow: 0 0 26px rgba(224, 90, 109, 0.16);
+  box-shadow: 0 0 26px rgba(255, 84, 112, 0.16);
 }
 
 .estimate-col.ml-highlight.on-time {
   border-color: var(--cyan-border);
-  box-shadow: 0 0 24px rgba(97, 219, 196, 0.14);
+  box-shadow: 0 0 24px rgba(53, 224, 194, 0.14);
 }
 
 .estimate-footer {
@@ -987,7 +991,7 @@ input[type="checkbox"] {
 
 .recovery-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 1.25rem;
 }
 
@@ -1003,12 +1007,12 @@ input[type="checkbox"] {
 
 .recovery-card.recommended {
   border-color: var(--cyan-border);
-  box-shadow: 0 0 28px rgba(97, 219, 196, 0.12);
+  box-shadow: 0 0 28px rgba(53, 224, 194, 0.12);
 }
 
 .recovery-card.selected-option {
   border-color: var(--cyan);
-  box-shadow: 0 0 0 2px rgba(97, 219, 196, 0.35);
+  box-shadow: 0 0 0 2px rgba(53, 224, 194, 0.35);
 }
 
 .recovery-card-head {
@@ -1138,7 +1142,7 @@ input[type="checkbox"] {
 
 .overview-summary {
   padding: clamp(1rem, 3vw, 2rem) clamp(1rem, 4vw, 3.25rem);
-  background: radial-gradient(ellipse at 92% 0%, #153e48 0%, transparent 56%), #0a1727;
+  background: linear-gradient(105deg, var(--background) 40%, #0b202b);
   border-bottom: 1px solid #274352;
 }
 .overview-summary-header {
@@ -1165,15 +1169,15 @@ input[type="checkbox"] {
   gap: .15rem;
   padding: .75rem;
   border: 1px solid #294a59;
-  border-top: 2px solid #61dbc4;
+  border-top: 2px solid var(--cyan);
   border-radius: .7rem;
-  background: #102333;
+  background: var(--panel);
 }
-.overview-milestones li.milestone-delayed { border-top-color: #ffb45e; }
+.overview-milestones li.milestone-delayed { border-top-color: var(--amber); }
 .overview-milestones span { font-size: .88rem; color: #c1d5e4; }
 .overview-milestones strong { font-size: 1.2rem; }
 .overview-milestones small { color: #9de9dc; }
-.overview-milestones .milestone-delayed small { color: #ffb45e; }
+.overview-milestones .milestone-delayed small { color: var(--amber); }
 @media (max-width: 680px) {
   .overview-milestones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -1189,7 +1193,7 @@ input[type="checkbox"] {
   stroke-dashoffset: 1;
   animation: voyage-draw 1.25s ease-out both;
 }
-.voyage-beacon { fill: #e0fff8; filter: drop-shadow(0 0 5px #61dbc4); opacity: 0; animation: voyage-sail 1.25s ease-in-out both; }
+.voyage-beacon { fill: #e0fff8; filter: drop-shadow(0 0 5px var(--cyan)); opacity: 0; animation: voyage-sail 1.25s ease-in-out both; }
 @keyframes voyage-sail {
   0% { offset-distance: 0%; opacity: 0; }
   12%, 85% { opacity: 1; }
@@ -1245,7 +1249,7 @@ input[type="checkbox"] {
   place-items: center;
   width: 4.1rem;
   height: 4.1rem;
-  border: 1px solid #61dbc473;
+  border: 1px solid var(--cyan-border);
   border-radius: 1.2rem;
   color: #91ebdb;
   background: #0d293a;

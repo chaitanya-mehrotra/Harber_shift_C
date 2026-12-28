@@ -102,7 +102,7 @@ export function ShippingGlobe({
       event.preventDefault();
       adjustZoom(event.deltaY < 0 ? 1.12 : 1 / 1.12);
     }
-    observer.observe(element);
+    observer.observe(element.querySelector('svg'));
     element.addEventListener('wheel', wheel, { passive: false });
     return () => {
       observer.disconnect();
@@ -271,7 +271,7 @@ export function ShippingGlobe({
             }
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.5rem' }}>
-              <strong style={{ fontSize: '1.08rem', color: isPortDisrupted ? '#FFB45E' : '#F4F1E8' }}>
+              <strong style={{ fontSize: '1.08rem', color: isPortDisrupted ? 'var(--amber)' : '#F4F1E8' }}>
                 {selectedPort.port_name} · {selectedPort.port_id}
               </strong>
               <span className="detail">{selectedPort.country}</span>

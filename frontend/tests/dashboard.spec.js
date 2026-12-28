@@ -339,3 +339,36 @@ test('Recovery dropdown switches strategies and shows unavailable rejection reas
   await expect(page.locator('.recovery-selected-summary')).toContainText('31 Jan 2027');
   await expect(page.locator('.unavailable-options')).toContainText('Unavailable Options & Rejection Reasons');
 });
+
+test('all six views fit the viewport and the main navigation stays accessible', async ({ page }, info) => {
+  await openDashboard(page);
+  const buttons = page.getByRole('navigation').getByRole('button');
+  await expect(buttons).toHaveCount(6);
+  for (const view of ['Overview', 'Network', 'Shipments', 'Disruptions', 'Recovery', 'Analytics']) {
+    const button = nav(page, view);
+    await expect(button).toBeInViewport();
+    await button.click();
+    if (view === 'Analytics') await expect(page.locator('.analytics-table-panel')).toBeVisible();
+    if (view === 'Network') {
+      const title = await page.locator('h1').boundingBox();
+      const scope = await page.locator('.network-scope button').boundingBox();
+      expect(title.x + title.width <= scope.x || title.y + title.height <= scope.y).toBeTruthy();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), view).toBeLessThanOrEqual(0);
+    if (process.env.HARBORSHIFT_SCREENSHOTS && ['Overview', 'Network', 'Analytics'].includes(view)) {
+      await page.screenshot({ path: process.env.HARBORSHIFT_SCREENSHOTS + '/' + view + '-' + info.project.use.viewport.width + '.png',
+        animations: 'disabled' });
+    }
+  }
+});
+
+test('a failed simulation stays visible across all views', async ({ page }) => {
+  await openDashboard(page);
+  await nav(page, 'Disruptions').click();
+  await page.route('**/api/simulate', route => route.fulfill({ status: 422, json: { detail: 'Scenario unavailable' } }));
+  await editor(page).getByRole('button', { name: 'Apply event' }).click();
+  for (const view of ['Disruptions', 'Overview', 'Network', 'Shipments', 'Recovery', 'Analytics']) {
+    await nav(page, view).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Scenario unavailable' })).toBeVisible();
+  }
+});

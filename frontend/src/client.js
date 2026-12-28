@@ -10,7 +10,7 @@ export async function api(path, body, signal) {
   if (!response.ok) {
     const { detail } = await response.json().catch(() => ({}));
     const reason = Array.isArray(detail) ? detail.map((item) => item.msg || item.issue).join('; ') : detail;
-    throw new Error(reason || 'Connect the HarborShift API on port 8000 and try again.');
+    throw new Error(reason || 'HarborShift could not complete this request. Check the server and try again.');
   }
   return response.json();
 }
