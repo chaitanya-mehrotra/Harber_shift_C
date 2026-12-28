@@ -289,6 +289,7 @@ function App() {
                   affected={report.affected_edge_ids}
                   affectedPorts={report.affected_port_ids}
                   selected={selected?.route_ids ?? path}
+                  recoverySelection={selected}
                   focusDemo={report.manufacturing}
                   report={report}
                   onEditDisruption={(portId) => goToDisruptionForPort(portId)}
@@ -383,7 +384,11 @@ function App() {
                 report={report}
                 ports={data.ports}
                 selected={selected}
-                select={setSelected}
+                select={(option) => {
+                  setSearch(null);
+                  setPath([]);
+                  setSelected(option);
+                }}
                 onGoToDisruptions={() => setView('Disruptions')}
               />
             )}

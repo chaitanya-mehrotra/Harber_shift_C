@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { geoDistance, geoInterpolate, geoGraticule10, geoOrthographic, geoPath } from 'd3-geo';
+import { useRouteDetails } from './route-details.jsx';
 import { feature } from 'topojson-client';
 import world from 'world-atlas/land-110m.json';
 import { label } from './client.js';
@@ -37,6 +38,7 @@ export function ShippingGlobe({
     );
   }, [eventPort]);
 
+  const details = useRouteDetails();
   const [size, setSize] = useState([960, 560]);
   const surface = useRef(null);
   const liveView = useRef(view);
@@ -152,9 +154,6 @@ export function ShippingGlobe({
 
   const drawablePorts = ports.filter((port) => coordinates[port.port_id]);
   const selectedPort = ports.find((p) => p.port_id === portId);
-  const selectedCoord = portId && coordinates[portId];
-  const selectedVisible = selectedCoord && visible(selectedCoord);
-  const selectedPoint = selectedVisible ? projection(selectedCoord) : null;
   const isPortDisrupted = activeEvent && activeEvent.port_id === portId;
 
   return (
@@ -168,6 +167,7 @@ export function ShippingGlobe({
         onKeyDown={keyboard}
         onPointerDown={(event) => {
           if (event.button !== 0 || event.target.closest('button, [role="button"], .globe-popover')) return;
+          details.dismiss();
           if (event.pointerType === 'mouse') event.currentTarget.focus({ preventScroll: true });
           pointers.current.set(event.pointerId, [event.clientX, event.clientY]);
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -201,6 +201,7 @@ export function ShippingGlobe({
                     className={'edge ' + kind}
                     markerEnd={visible(end) ? `url(#${direction})` : undefined}
                   />
+                  {details.hitArea(route, line)}
                   {kind === 'search-update' && searchStep != null && (
                     <g key={searchStep} className="search-line-motion" aria-hidden="true">
                       <path d={line} pathLength="1" className="voyage-trail search-line-trail" />
@@ -235,7 +236,7 @@ export function ShippingGlobe({
                   aria-label={port.port_name}
                   aria-pressed={selected}
                   className={`globe-port${selected ? ' active' : ''}${affected ? ' affected' : ''}${searchClass}`}
-                  onClick={() => selectPort(id)}
+                  onClick={() => { details.dismiss(); selectPort(id); }}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
@@ -257,18 +258,11 @@ export function ShippingGlobe({
             })}
         </svg>
 
-        {/* Anchored Selected Port Popover */}
+        {details.tooltip}
+        {/* Selected port details */}
         {selectedPort && !searchActive && (
           <div
             className={`globe-popover${isPortDisrupted ? ' disrupted' : ''}`}
-            style={
-              selectedPoint
-                ? {
-                    left: `${clamp(selectedPoint[0] - 150, 16, Math.max(16, width - 330))}px`,
-                    top: `${clamp(selectedPoint[1] - 185, 76, Math.max(76, height - 210))}px`,
-                  }
-                : { left: '1.5rem', top: '5.5rem' }
-            }
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.5rem' }}>
               <strong style={{ fontSize: '1.08rem', color: isPortDisrupted ? 'var(--amber)' : '#F4F1E8' }}>
@@ -288,7 +282,9 @@ export function ShippingGlobe({
                 </p>
               </>
             ) : (
-              <p className="detail">Port status: Available · Click another port or use Go to port.</p>
+              <p className="detail">
+                {searchClosed?.includes(portId) ? 'Closed for this route search.' : 'Port status: Available · Click another port or use Go to port.'}
+              </p>
             )}
 
             {showPortPicker && (
@@ -338,9 +334,14 @@ export function ShippingGlobe({
             </button>
           </div>
           <div className="globe-legend" aria-label="Route legend">
-            <span><i className="legend-dot available" /> Available</span>
+            <span><i className="legend-line available" /> Available</span>
             <span><i className="legend-dot disrupted" /> Disrupted</span>
-            <span><i className="legend-dot active" /> Active route</span>
+            {routes.some(item => item.kind === 'original') && (
+              <span><i className="legend-line original" /> Original route</span>
+            )}
+            {routes.some(item => item.kind === 'chosen') && (
+              <span><i className="legend-line active" /> Active route</span>
+            )}
           </div>
         </div>
       </div>

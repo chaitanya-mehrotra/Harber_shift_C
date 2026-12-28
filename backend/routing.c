@@ -254,6 +254,19 @@ Json *route_request(const Network *net, Json *query, Error *error) {
     Json *result = shortest(net, str(query, "origin"), str(query, "destination"), 1 + (quantity - 1) / packing,
                     eq(objective, "cheapest"), get(query, "required_stops"), get(query, "closed_ports"),
                     get(query, "closed_routes"), trace, error);
+    if (result && trace && (cJSON_GetArraySize(get(query, "closed_ports")) ||
+                            cJSON_GetArraySize(get(query, "closed_routes")))) {
+        Json *original = shortest(net, str(query, "origin"), str(query, "destination"),
+                                  1 + (quantity - 1) / packing, eq(objective, "cheapest"),
+                                  get(query, "required_stops"), NULL, NULL, NULL, error);
+        if (original) {
+            put(result, "original_route_ids", get(original, "route_ids"));
+            cJSON_Delete(original);
+        } else {
+            cJSON_Delete(result);
+            result = NULL;
+        }
+    }
     if (result && trace) cJSON_AddItemToObject(result, "search_trace", trace);
     else cJSON_Delete(trace);
     return result;

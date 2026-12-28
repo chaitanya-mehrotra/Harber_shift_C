@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { geoGraticule10, geoNaturalEarth1, geoPath } from 'd3-geo';
+import { useRouteDetails } from './route-details.jsx';
 import { feature } from 'topojson-client';
 import world from 'world-atlas/land-110m.json';
 import { api, cost, label } from './client.js';
@@ -61,6 +62,7 @@ export function OverviewView({
   onToggleMl,
 }) {
   const mapRef = useRef(null);
+  const details = useRouteDetails();
   const [size, setSize] = useState([1280, 620]);
   const [zoom, setZoom] = useState(1);
   const [introRun, setIntroRun] = useState(0);
@@ -229,7 +231,9 @@ export function OverviewView({
           <h2>{report.manufacturing ? 'Voyage map' : titleLabel}</h2>
         </div>
 
-        <svg ref={mapRef} className="overview-map-svg" viewBox={`0 0 ${width} ${height}`} aria-label="Shipment journey route map">
+        <svg ref={mapRef} onPointerDown={event => {
+          if (!event.target.closest('.route-hit')) details.dismiss();
+        }} className="overview-map-svg" viewBox={`0 0 ${width} ${height}`} aria-label="Shipment journey route map">
           <defs>
             <radialGradient id={oceanId} cx="45%" cy="42%" r="72%">
               <stop offset="0%" stopColor="#132c4a" />
@@ -252,7 +256,10 @@ export function OverviewView({
             if (!a || !b) return null;
             const d = pathGen({ type: 'LineString', coordinates: [a, b] });
             return d ? (
-              <path key={r.route_id} d={d} fill="none" stroke="rgba(156, 176, 196, 0.14)" strokeWidth="1" />
+              <g key={r.route_id}>
+                <path d={d} fill="none" stroke="rgba(156, 176, 196, 0.14)" strokeWidth="1" />
+                {details.hitArea(r, d)}
+              </g>
             ) : null;
           })}
 
@@ -271,6 +278,7 @@ export function OverviewView({
                   d={d}
                   fill="none"
                   stroke={isPostDisruption ? 'var(--amber)' : 'var(--cyan)'}
+                  pointerEvents="none"
                   strokeWidth="2.6"
                   strokeDasharray={isPostDisruption ? '6 5' : undefined}
                   markerEnd={`url(#${arrowId})`}
@@ -300,7 +308,7 @@ export function OverviewView({
                 {isDisrupted && (
                   <>
                     <circle r="18" fill="rgba(255, 176, 32, 0.18)" stroke="var(--amber)" strokeWidth="2" />
-                    <circle r="26" fill="none" stroke="rgba(255, 176, 32, 0.4)" strokeWidth="1.2" />
+                    <circle className="disruption-ring" r="26" fill="none" stroke="rgba(255, 176, 32, 0.4)" strokeWidth="1.2" />
                   </>
                 )}
                 <circle
@@ -344,6 +352,7 @@ export function OverviewView({
           })}
         </svg>
 
+        {details.tooltip}
         {/* Anchored Disruption Card */}
         {activeEvent && disruptedPortId && (
           <div

@@ -372,3 +372,34 @@ test('a failed simulation stays visible across all views', async ({ page }) => {
     await expect(page.getByRole('alert').filter({ hasText: 'Scenario unavailable' })).toBeVisible();
   }
 });
+
+test('route details, alternate path, closure pulse and reduced motion', async ({ page }, info) => {
+  await openDashboard(page);
+  await nav(page, 'Network').click();
+  const route = page.locator('.globe-frame .route-hit[aria-label^="R06 "]');
+  await expect(route).toBeVisible();
+  const point = await route.evaluate(path => {
+    const p = path.getPointAtLength(path.getTotalLength() / 2).matrixTransform(path.getScreenCTM());
+    return { x: p.x, y: p.y };
+  });
+  if (info.project.use.hasTouch) await page.touchscreen.tap(point.x, point.y);
+  else await page.mouse.move(point.x, point.y);
+  await expect(page.getByRole('tooltip')).toContainText('R06 · 5 days · ₹90,000 per container');
+  await route.focus();
+  await route.press('Escape');
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await route.press('Enter');
+  await expect(page.getByRole('tooltip')).toContainText('R06');
+  await page.getByText('Required stops and closures', { exact: true }).click();
+  await page.getByLabel('Closed port IDs').fill('P05');
+  await page.getByRole('button', { name: 'Find route' }).click();
+  await expect(page.locator('.globe-legend')).toContainText('Original route');
+  await expect(page.locator('.edge.original').first()).toBeVisible();
+  const path = page.locator('.edge.chosen').first();
+  const pulse = page.locator('.globe-port.affected .globe-port-ring').first();
+  await expect(path).toHaveCSS('animation-name', 'route-flow');
+  await expect(pulse).toHaveCSS('animation-name', 'port-pulse');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(path).toHaveCSS('animation-name', 'none');
+  await expect(pulse).toHaveCSS('animation-name', 'none');
+});

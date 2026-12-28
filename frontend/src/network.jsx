@@ -6,7 +6,7 @@ import { ShippingGlobe } from './globe.jsx';
 import './globe.css';
 
 const demoPorts = new Set(['P03', 'P05', 'P11']);
-const order = ['available', 'focused', 'affected', 'chosen', 'search-update'];
+const order = ['available', 'focused', 'affected', 'original', 'chosen', 'search-update'];
 
 export function Network({
   ports,
@@ -14,6 +14,7 @@ export function Network({
   affected,
   affectedPorts,
   selected,
+  recoverySelection,
   focusDemo,
   report,
   onEditDisruption,
@@ -34,7 +35,10 @@ export function Network({
     }
   }
   const updates = new Set(step?.updates.map((update) => update.route_id));
-  const closedPorts = current ? search.closedPorts : [];
+  const closedPorts = search?.closedPorts ?? [];
+  const recovery = report.recovery.find(item => item.shipment_id === recoverySelection?.shipment_id);
+  const original = recovery?.options.find(option => option.kind === 'wait')?.route_ids ?? search?.original ?? [];
+  const disruptedPorts = [...new Set([...affectedPorts, ...closedPorts])];
 
   function changeStep(index, playing = false) {
     setPlayback({ search, index, playing });
@@ -55,8 +59,8 @@ export function Network({
 
   const canFocusDemo =
     focusDemo &&
-    affectedPorts.every((id) => demoPorts.has(id)) &&
-    selected.every((id) => id === 'R04' || id === 'R06');
+    disruptedPorts.every((id) => demoPorts.has(id)) &&
+    [...original, ...selected].every((id) => id === 'R04' || id === 'R06');
   const demo = canFocusDemo && !showAll && !current;
   const visiblePorts = demo ? ports.filter((port) => demoPorts.has(port.port_id)) : ports;
   const outgoing = routes.filter((route) => route.from_port_id === portId);
@@ -67,6 +71,8 @@ export function Network({
       ? 'search-update'
       : !step && selected.includes(route.route_id)
       ? 'chosen'
+      : !step && original.includes(route.route_id)
+      ? 'original'
       : affected.includes(route.route_id)
       ? 'affected'
       : route.from_port_id === portId
@@ -162,7 +168,7 @@ export function Network({
         searchStep={step ? current.index : null}
         demo={demo}
         eventPort={eventPort}
-        affectedPorts={affectedPorts}
+        affectedPorts={disruptedPorts}
         activeEvent={activeEvent}
         onEditDisruption={onEditDisruption}
       />
@@ -273,6 +279,7 @@ export function RouteExplorer({ ports, onPath }) {
             onPath(result.route_ids, {
               steps: result.search_trace ?? [],
               routeIds: result.route_ids,
+              original: result.original_route_ids ?? [],
               destination: query.destination,
               objective: query.objective,
               closedPorts: query.closed_ports,
